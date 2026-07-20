@@ -269,7 +269,7 @@ Wait for the user to select a template. Then immediately call `apply_screenshot_
 - `templateId` — from the gallery
 - `deviceType` — `"phone"`
 
-Applying creates one new variant containing phone, tablet, and desktop layouts without another AI call. **Present the returned `editorUrl` to the user.**
+Applying creates one new variant containing phone, tablet, and desktop layouts without another AI call. **Present the returned `editorUrl` to the user.** Keep the returned `variantId` — pass it to `translate_layouts` in 7g so translation targets this exact variant even if the user switches variants in the editor first.
 
 #### 7f. Optional social graphics
 
@@ -291,6 +291,7 @@ If the capture ran for more than one locale, ask:
 If yes, use the `translate_layouts` MCP tool:
 
 - `generationId` — the `projectId`
+- `variantId` — the `variantId` returned by `apply_screenshot_style` in 7e (so translation targets the style you just applied, not whatever variant happens to be active)
 - `targetLanguages` — all captured locale codes except the primary locale
 - `layouts` — `["mobile"]`
 
