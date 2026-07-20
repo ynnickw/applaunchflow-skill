@@ -1,6 +1,6 @@
 ---
 name: applaunchflow
-description: Use when the user wants to automate capture of marketing screenshots for a SwiftUI or Flutter iOS app across multiple locales, devices, or appearances. Covers full-screen shots, isolated element renders (carousel cards, widgets), and reproducible output naming. Triggers on marketing screenshots, locale screenshots, widget renders, App Store assets, fastlane-alternative, simctl screenshots, flutter screenshots.
+description: Use when the user wants to capture marketing screenshots for a SwiftUI or Flutter iOS app and turn them into personalized AppLaunchFlow screenshot layouts or social graphics. Covers multi-locale capture, isolated element renders, curated source selection, cached template previews, and MCP handoff. Triggers on marketing screenshots, locale screenshots, widget renders, App Store assets, social graphics, AppLaunchFlow MCP, fastlane-alternative, simctl screenshots, flutter screenshots.
 ---
 
 # iOS Marketing Capture
@@ -12,7 +12,7 @@ Automate reproducible marketing screenshot capture for a SwiftUI or Flutter iOS 
 1. **Full-screen captures** — every marketing-relevant screen, with deterministic seeded data, real status bar / safe-area chrome
 2. **Element captures** — isolated renders of specific components (cards, widgets, charts) at any scale, with natural background inside rounded corners and transparency outside
 
-This skill is the **capture** step. After capture and verification, it also evaluates the resulting screenshots and preselects up to 10 App-Store-ready candidates before optionally handing them off to the **AppLaunchFlow MCP** for layout generation. This requires the `applaunchflow-mcp` MCP server to be configured.
+This skill captures and verifies source screenshots, selects 3-7 App-Store-ready candidates, and can hand them to the **AppLaunchFlow MCP**. The MCP prepares every personalized screenshot or social-graphics style once, lets the user choose visually, and applies the selected cached result without a second AI call. This requires the `applaunchflow-mcp` MCP server to be configured.
 
 ## Framework Detection
 
@@ -129,7 +129,7 @@ When you find an issue, fix it, rerun the whole script (not just the failing loc
 
 ### Step 6: Evaluate and preselect App Store candidates
 
-After Step 5 verification passes, evaluate the captured **full-screen** screenshots and produce a shortlist of up to **10** files that are strongest for App Store use.
+After Step 5 verification passes, evaluate the captured **full-screen** screenshots and produce an ordered shortlist of **3-7** files that are strongest for App Store use and satisfy AppLaunchFlow's generation contract.
 
 Do not skip this step when the user wants store-ready assets. The App Store upload limit is 10 screenshots per size class, so the skill should reduce a large capture set into a curated marketing sequence.
 
@@ -168,7 +168,7 @@ Story-building heuristic:
 
 Deliverables:
 
-- A ranked shortlist of up to 10 filenames with one-line reasons for each.
+- A ranked shortlist of 3-7 filenames with one-line reasons for each.
 - A curated folder at `marketing/<primaryLocale>/app-store-shortlist/` containing only the selected full-screen PNGs, renamed in presentation order.
 - If multiple locales were captured, mirror the same shortlist filenames into each locale's `app-store-shortlist/` folder when the corresponding localized PNG exists. If a locale is missing a counterpart, flag it explicitly instead of guessing.
 
@@ -236,28 +236,53 @@ Use the `upload_screenshots` MCP tool:
 
 The tool auto-expands directories, picking up only top-level image files.
 
-Upload only the curated **primary locale** shortlist. These are the source screenshots for layout generation. Element renders (cards, widgets) are not used by `generate_layouts`.
+Upload only the curated **primary locale** shortlist. These are the source screenshots for personalized screenshot and social-graphics catalogs. Element renders (cards, widgets) are not catalog inputs.
 
-#### 7c. Select a template
+#### 7c. Resolve source paths
 
-Use the `browse_templates` MCP tool:
+Call `list_source_screenshots` with the new `projectId`. Match the uploaded shortlist files to the returned project-relative `path` values and preserve presentation order. Pass exactly 3-7 unique paths to catalog preparation. Do not use signed URLs as inputs.
+
+#### 7d. Prepare personalized screenshot styles
+
+Use `prepare_screenshot_styles`:
+
+- `generationId` — the `projectId`
+- `selectedScreenshotPaths` — the ordered project-relative paths from 7c
+- `deviceType` — `"phone"`
+
+Store the returned `catalogKey` and `templateIds`. A cache hit is expected when app context and selected screenshots are unchanged; do not call the legacy `generate_layouts` tool after preparation.
+
+#### 7e. Select and apply a screenshot style
+
+Use `browse_templates`:
 
 - `deviceType` — `"phone"`
+- `templateIds` — exactly the ids returned by `prepare_screenshot_styles`
+- `generationId` — the `projectId`
+- `catalogKey` — from 7d, so the gallery renders the personalized results instead of static examples
 - `title` — the app name from 7a
 
-This opens a visual gallery. Wait for the user to select a template. Store the returned `templateId`.
+Wait for the user to select a template. Then immediately call `apply_screenshot_style` with:
 
-#### 7d. Generate layouts
-
-Use the `generate_layouts` MCP tool:
-
-- `generationId` — the `projectId` from 7a (`generationId` = `projectId`)
-- `templateId` — from 7c (if selected)
+- `generationId` — the `projectId`
+- `catalogKey` — from 7d
+- `templateId` — from the gallery
 - `deviceType` — `"phone"`
 
-**Present the returned `editorUrl` to the user.** This is their entry point to review and refine layouts in the visual editor.
+Applying creates one new variant containing phone, tablet, and desktop layouts without another AI call. **Present the returned `editorUrl` to the user.**
 
-#### 7e. Translate layouts (if multiple locales)
+#### 7f. Optional social graphics
+
+If the user also wants social graphics, reuse the same ordered screenshot paths:
+
+1. Call `prepare_social_graphics_styles` with `generationId`, `selectedScreenshotPaths`, and the preferred `primaryFormat`.
+2. Call `browse_social_templates` with the returned `templateIds`, `generationId`, and `catalogKey` so the gallery renders the personalized results.
+3. Call `apply_social_graphics_style` with the returned `catalogKey`, selected `templateId`, and `primaryFormat`.
+4. Present the returned graphics `editorUrl`.
+
+The applied variant includes OG image, social post, Instagram story, Play Store feature graphic, X banner, and LinkedIn banner. Do not call legacy `generate_graphics` after catalog preparation.
+
+#### 7g. Translate screenshot layouts (if multiple locales)
 
 If the capture ran for more than one locale, ask:
 
@@ -276,7 +301,8 @@ If yes, use the `translate_layouts` MCP tool:
 - **MCP tools not found:** The server is not configured. Follow the "MCP setup check" instructions above to add it.
 - **Auth failures on any MCP call:** Tell the user to authenticate with `npx @applaunchflow/mcp@latest auth login`.
 - **`upload_screenshots` fails:** Verify files exist at `marketing/<locale>/` by listing the directory.
-- **`generate_layouts` fails:** Call `list_screenshots` to verify uploads succeeded.
+- **Catalog preparation fails:** Call `list_source_screenshots`; verify there are 3-7 unique real paths and preserve their intended order.
+- **Apply reports stale previews:** Re-run the matching `prepare_*_styles` tool and use its new `catalogKey`; do not fall back to direct generation.
 - **`browse_templates` returns a URL instead of completing interactively:** Present the gallery URL to the user and ask them to reply with the template name or id.
 
 ## Architecture: Step-Based Capture
@@ -1033,7 +1059,7 @@ Before declaring the capture pipeline done, verify:
 - [ ] No screenshot shows empty state where data should be populated (Flutter gotcha F1 — Firestore streams clearing seeded data)
 - [ ] User name is not "Guest" or a default placeholder (use `overrideUserName` parameter)
 - [ ] Stats, streaks, and cached values are populated (call `refreshStats()` after seeding — Flutter gotcha F4)
-- [ ] A ranked shortlist of up to 10 primary-locale full-screen screenshots was produced with explicit reasons
+- [ ] A ranked shortlist of 3-7 primary-locale full-screen screenshots was produced with explicit reasons
 - [ ] `marketing/<primaryLocale>/app-store-shortlist/` exists and contains only the curated full-screen shots in presentation order
 - [ ] If multiple locales matter for delivery, corresponding shortlist folders were mirrored or any missing counterparts were called out explicitly
 - [ ] If Step 7 was run: editor URL was presented to the user and layouts were generated successfully
