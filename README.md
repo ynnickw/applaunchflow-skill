@@ -1,145 +1,66 @@
-<p align="center">
-  <img src="logo.png" alt="AppLaunchFlow" width="120" />
-</p>
+# App Launch Skill
 
-<h1 align="center">AppLaunchFlow Screenshot Capture Skill</h1>
+Turn real app screenshots and recordings into App Store and Google Play
+screenshots, promo videos, and social graphics. Start with a launch brief and
+the assets you have, or capture fresh SwiftUI and Flutter iOS screens with
+repeatable demo data.
 
-<p align="center">
-  AI agent skill for automated App Store screenshot capture — forked from <a href="https://github.com/ParthJadhav/ios-marketing-capture">ParthJadhav/ios-marketing-capture</a> and adapted for the <a href="https://applaunchflow.com">AppLaunchFlow</a> pipeline.
-</p>
-
----
-
-## What changed from the original
-
-This fork extends the original iOS Marketing Capture skill with:
-
-- **Flutter support** — full screenshot capture path for Flutter apps using offline mode, `simctl io` capture, and in-process locale switching
-- **Auto-detection over interviews** — the skill now infers screens, locales, devices, seed data, and appearance from the codebase instead of asking the user a long questionnaire
-- **App Store candidate evaluation** — after capture, the skill evaluates screenshots and preselects up to 10 store-ready candidates based on visual strength, feature relevance, and composability
-- **AppLaunchFlow MCP handoff** — curated screenshots are automatically handed off to the [AppLaunchFlow MCP](https://github.com/ynnickw/applaunchflow-mcp) for template-based layout generation (device mockups, headlines, backgrounds)
-- **8 Flutter-specific gotchas** documented from real projects (Firestore overwriting seed data, Provider type mismatches, animation settle times, etc.)
-
-Everything from the original SwiftUI path is preserved — the 11 SwiftUI gotchas, step-based coordinator, element rendering, and locale looping all work as before.
-
-## What it does
-
-- Builds an in-app capture system for **SwiftUI** and **Flutter** iOS apps — zero production footprint
-- Seeds deterministic demo data so every screenshot looks populated and polished
-- Navigates to each screen programmatically and snapshots including status bar and safe area
-- Renders isolated elements (cards, widgets, charts) with transparency
-- Loops every locale automatically — one build, all languages
-- Evaluates results and preselects the strongest shots for App Store use
-- Hands off to AppLaunchFlow MCP for layout generation (optional)
+[Read the skill](SKILL.md) ·
+[Explore AppLaunchFlow](https://www.applaunchflow.com/) ·
+[Install the official ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55)
 
 ## Install
-
-### Using npx skills (recommended)
 
 ```bash
 npx skills add ynnickw/applaunchflow-skill
 ```
 
-This works with Claude Code, Cursor, Windsurf, OpenCode, Codex, and [40+ other agents](https://github.com/vercel-labs/skills#available-agents).
+The installed skill ID is `applaunchflow`. The installer supports Codex, Claude
+Code, Cursor, and other agents. [Supported agents](https://github.com/vercel-labs/skills#available-agents).
 
-Install globally (available across all projects):
+## What you can make
 
-```bash
-npx skills add ynnickw/applaunchflow-skill -g
-```
+- **Store screenshots.** Pick the screens that communicate your app's value,
+  write the captions, and adapt the set for the intended store, device,
+  and locale. [Screenshot guide](references/screenshots.md)
+- **Promo and device videos.** Plan a walkthrough from real app footage,
+  build a social promo, or animate a device using your app's screens.
+  [Video guide](references/promo-video.md)
+- **Social graphics.** Create a launch post, feature announcement, Story, or
+  banner with a composition made for each placement.
+  [Graphics guide](references/graphics.md)
+- **Raw app captures.** Build a reusable simulator capture workflow for SwiftUI
+  or Flutter iOS apps. Capture localized screens and render isolated SwiftUI
+  components when useful. [Capture templates and guide](references/capture.md)
 
-Install for a specific agent:
+## Create assets with AppLaunchFlow
 
-```bash
-npx skills add ynnickw/applaunchflow-skill -a claude-code
-```
+The skill's creative guidance works with your existing tools and assets.
+AppLaunchFlow is the integrated option for turning captures into editable
+layouts, comparing styles, localizing designs, and exporting the result.
 
-### Manual (git clone)
+Connect to the cloud-hosted MCP at `https://mcp.applaunchflow.com/mcp` and sign
+in through your browser. In ChatGPT, install AppLaunchFlow and mention
+`@AppLaunchFlow` in your conversation.
 
-```bash
-git clone https://github.com/ynnickw/applaunchflow-skill ~/.claude/skills/applaunchflow-skill
-```
+[Hosted MCP setup](https://dashboard.applaunchflow.com/docs/mcp) ·
+[Official ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55) ·
+[MCP server on GitHub](https://github.com/ynnickw/applaunchflow-mcp)
 
-## Usage
+## Try a prompt
 
-Once installed, the skill triggers automatically when you ask your agent to:
-
-- Capture marketing screenshots for my iOS app
-- Generate locale screenshots across all languages
-- Render my widgets as isolated PNGs
-- Automate App Store screenshot capture
-
-Or just tell the agent what you need:
-
-```
-> Capture marketing screenshots for my app across all locales
-```
-
-The agent explores your codebase, detects screens/locales/devices automatically, and proceeds. It only asks when something is genuinely ambiguous.
-
-## Example prompts
-
-### Breathwork app (Flutter)
-
-```text
-Capture marketing screenshots for my Flutter breathing app.
-I want all 4 tabs: Home, Routine, Library, and Progress.
-Also capture the technique detail screen and the breathing session player mid-session.
-English and German, iPhone 17 simulator.
-```
-
-### Coffee app (SwiftUI)
-
-```text
-Capture marketing screenshots for my coffee tracking app.
-I want Home, Shelf, Coffee Detail, Brew Timer, and Settings.
-Also render coffee cards and all my widgets as isolated elements.
-Capture across en, de, es, fr, ja.
-```
-
-### Minimal prompt
-
-```text
-Capture marketing screenshots for my app
-```
-
-The skill will auto-detect everything and proceed.
-
-## Output
-
-```
-marketing/
-    en/
-        01-home.png
-        02-detail.png
-        03-settings.png
-        elements/
-            card-morning-blend.png
-            widget-pulse-small.png
-    de/
-        ...
-```
-
-After capture, the skill evaluates all full-screen shots and produces a shortlist of up to 10 App-Store-ready candidates. If the AppLaunchFlow MCP is configured, it uploads and generates layouts automatically.
-
-## Requirements
-
-### SwiftUI
-- Xcode 16+
-- iOS 17+ deployment target
-- A simulator runtime matching your target iOS version
-- Python 3
-
-### Flutter
-- Flutter SDK 3.10+
-- Xcode (for iOS simulator)
-- A booted iOS simulator
-- Python 3
+- “Use my existing screenshots to plan an App Store screenshot set. Lead with
+  the main benefit and include English and German caption options.”
+- “Make a short vertical app promo from my screen recording that works with
+  sound off. Show the main interaction and its result.”
+- “Create an Instagram Story and a feed graphic for my launch. Use the same
+  primary message and adapt the layout to each placement.”
+- “Capture the Home, Library, and Progress screens in my Flutter app for
+  English and German, using representative demo data.”
 
 ## Credits
 
-Forked from [ParthJadhav/ios-marketing-capture](https://github.com/ParthJadhav/ios-marketing-capture), originally built for [Bloom](https://apps.apple.com/us/app/bloom-coffee-shelf-recipe/id6759914524).
-
-## License
-
-MIT
+The screenshot capture workflow builds on
+[ParthJadhav/ios-marketing-capture](https://github.com/ParthJadhav/ios-marketing-capture),
+originally created for [Bloom](https://apps.apple.com/us/app/bloom-coffee-shelf-recipe/id6759914524).
+This repository is available under the [MIT license](LICENSE).

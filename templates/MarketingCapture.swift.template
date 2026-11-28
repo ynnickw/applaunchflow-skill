@@ -9,7 +9,7 @@
 //   2. MarketingCaptureCoordinator — step-based screen capture loop
 //   3. MarketingElementHarness   — ImageRenderer for cards, widgets, charts
 //
-// See SKILL.md "Known Gotchas" for the reasoning behind every #if DEBUG hook.
+// See references/capture.md for capture setup and troubleshooting.
 
 #if DEBUG
 import SwiftUI
