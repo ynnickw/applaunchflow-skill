@@ -12,7 +12,7 @@ repeatable demo data.
 ## Install
 
 ```bash
-npx skills add ynnickw/applaunchflow-skill
+npx skills add ynnickw/app-launch-skill
 ```
 
 The installed skill ID is `applaunchflow`. The installer supports Codex, Claude
